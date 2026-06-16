@@ -1,0 +1,13 @@
+{
+  "name": "world-cup-ticket-helper",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A compliant China Sports Lottery football ticket planning helper.",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --check server.js && node --check app.js && node verify.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

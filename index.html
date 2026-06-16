@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>世界杯竞彩出票助手</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand-block">
+        <p class="meta-line">中国体育彩票 · 人工确认后出票</p>
+        <h1>世界杯竞彩出票助手</h1>
+        <p class="subline">盘口录入、5票分配、返奖看板、赛后复盘。</p>
+      </div>
+      <div class="status-card" id="odds-status">
+        <span>盘口状态</span>
+        <strong>待确认</strong>
+      </div>
+    </header>
+
+    <main class="app-shell">
+      <section class="setup-grid" aria-label="基础设置">
+        <form class="panel setup-panel" id="settings-form">
+          <div class="panel-heading">
+            <div>
+              <p class="meta-line">今晚参数</p>
+              <h2>出票设置</h2>
+            </div>
+            <div class="button-group">
+              <button class="ghost-button" type="button" id="sync-odds">同步官方盘口</button>
+              <button class="ghost-button" type="button" id="confirm-odds">确认盘口</button>
+            </div>
+          </div>
+
+          <div class="settings-grid">
+            <label>
+              本金
+              <span class="money-input">
+                <span>¥</span>
+                <input id="bankroll" type="number" min="2" step="2" value="50" inputmode="decimal" />
+              </span>
+            </label>
+
+            <label>
+              每注金额
+              <select id="unit-stake">
+                <option value="2">2元</option>
+                <option value="4">4元</option>
+                <option value="6">6元</option>
+              </select>
+            </label>
+
+            <label>
+              最多票数
+              <select id="max-tickets">
+                <option value="5">5票</option>
+                <option value="4">4票</option>
+                <option value="3">3票</option>
+              </select>
+            </label>
+
+            <label>
+              冷门最低 SP
+              <input id="cold-floor" type="number" min="20" step="5" value="100" inputmode="decimal" />
+            </label>
+
+            <label>
+              盘口时间
+              <input id="capture-time" type="text" value="2026-06-15 19:51" />
+            </label>
+
+            <label>
+              票型模板
+              <select id="strategy">
+                <option value="parlayBoost">3单关 + 1张二串一 + 1冷门</option>
+                <option value="singles">4单关 + 1冷门</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="action-row">
+            <button class="primary-button" type="button" id="generate-plan">生成 5票方案</button>
+            <button class="secondary-button" type="button" id="copy-all">复制两版看板</button>
+          </div>
+
+          <p class="sync-status" id="sync-status">
+            自动盘口需要通过本项目的 `server.js` 启动后访问，静态打开时只能使用本地候选池。
+          </p>
+        </form>
+
+        <aside class="panel rule-panel">
+          <p class="meta-line">执行边界</p>
+          <h2>只做辅助，不自动购彩</h2>
+          <ul>
+            <li>让球胜平负默认标为“仅串关”，不会被生成单买票。</li>
+            <li>所有金额按每注金额取整，默认 2元一注，没有单数金额。</li>
+            <li>冷门票只占小仓位，SP 100+ 也不代表更容易中。</li>
+            <li>出票前以体彩店终端显示的玩法、SP、停售时间为准。</li>
+          </ul>
+        </aside>
+      </section>
+
+      <section class="panel candidate-panel" aria-labelledby="candidate-title">
+        <div class="panel-heading">
+          <div>
+            <p class="meta-line">实时盘口候选池</p>
+            <h2 id="candidate-title">把截图里的可买选项录进来</h2>
+          </div>
+          <div class="button-group">
+            <button class="ghost-button" type="button" id="load-sample">恢复样例</button>
+            <button class="ghost-button" type="button" id="add-candidate">新增候选</button>
+            <button class="danger-button" type="button" id="clear-candidates">清空</button>
+          </div>
+        </div>
+
+        <div class="candidate-table" id="candidate-table" role="table" aria-label="盘口候选"></div>
+      </section>
+
+      <section class="ticket-grid" aria-label="出票结果">
+        <section class="panel tickets-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="meta-line">出票看板</p>
+              <h2>给老板看的版本</h2>
+            </div>
+            <button class="ghost-button" type="button" data-copy-target="boss-board">复制</button>
+          </div>
+          <pre class="board" id="boss-board"></pre>
+        </section>
+
+        <section class="panel tickets-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="meta-line">收益看板</p>
+              <h2>自己看的版本</h2>
+            </div>
+            <button class="ghost-button" type="button" data-copy-target="profit-board">复制</button>
+          </div>
+          <pre class="board" id="profit-board"></pre>
+        </section>
+      </section>
+
+      <section class="panel slip-panel" aria-labelledby="slip-title">
+        <div class="panel-heading">
+          <div>
+            <p class="meta-line">票面明细</p>
+            <h2 id="slip-title">当前方案</h2>
+          </div>
+          <output class="summary-chip" id="summary-chip">投入 0元</output>
+        </div>
+        <div class="slip-list" id="slip-list"></div>
+      </section>
+
+      <section class="panel review-panel" aria-labelledby="review-title">
+        <div class="panel-heading">
+          <div>
+            <p class="meta-line">赛后复盘</p>
+            <h2 id="review-title">开奖后填返奖</h2>
+          </div>
+          <output class="summary-chip" id="review-summary">净盈亏 0元</output>
+        </div>
+        <div class="review-grid">
+          <label>
+            本轮实际返奖
+            <span class="money-input">
+              <span>¥</span>
+              <input id="actual-return" type="number" min="0" step="0.01" value="0" inputmode="decimal" />
+            </span>
+          </label>
+          <label>
+            复盘备注
+            <input id="review-note" type="text" placeholder="例如：大胜漏买7+，比分太窄" />
+          </label>
+        </div>
+      </section>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>
