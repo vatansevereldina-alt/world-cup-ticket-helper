@@ -264,7 +264,7 @@ async function syncOfficialOdds() {
   setSyncStatus("正在同步中国体彩网公开盘口...", "");
 
   try {
-    const response = await fetch("/api/odds?force=1", { cache: "no-store" });
+    const response = await fetch("/api/odds", { cache: "no-store" });
     const payload = await response.json();
 
     if (!payload.ok && !payload.stale) {
@@ -278,7 +278,7 @@ async function syncOfficialOdds() {
     state.candidates = payload.candidates;
     state.tickets = [];
     state.confirmed = false;
-    state.settings.captureTime = formatFetchedTime(payload.fetchedAt);
+    state.settings.captureTime = payload.sourceLastUpdateTime || formatFetchedTime(payload.fetchedAt);
     els.captureTime.value = state.settings.captureTime;
 
     renderCandidates();
@@ -286,9 +286,12 @@ async function syncOfficialOdds() {
     updateOddsStatus();
     saveState();
 
-    const staleText = payload.stale ? "，当前展示缓存数据" : "";
+    const staleText = payload.stale
+      ? `，当前展示缓存数据${payload.refreshing ? "，后台刷新中" : ""}`
+      : "";
+    const cacheText = payload.cacheAgeSeconds ? `，缓存${Math.round(payload.cacheAgeSeconds / 60)}分钟前` : "";
     setSyncStatus(
-      `已同步：${payload.matchCount}场，${payload.optionCount}个候选。来源：${payload.sourceUrl}${staleText}`,
+      `已同步：${payload.matchCount}场，${payload.optionCount}个候选${cacheText}。来源：${payload.sourceUrl}${staleText}`,
       payload.stale ? "bad" : "ok"
     );
     showToast("官方盘口已同步");
